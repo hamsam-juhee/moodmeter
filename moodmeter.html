@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>무드미터로 나의 감정 찾기</title>
+<style>
+  :root{
+    --bg:#fffaf6;
+    --panel:#ffffff;
+    --text:#2f2a2a;
+    --sub:#6b6464;
+    --line:#e7dede;
+    --accent:#8b6fda;
+    --shadow:0 10px 28px rgba(80,60,60,0.08);
+
+    --red:#ef6b6b;
+    --yellow:#f3c93c;
+    --green:#58b86c;
+    --blue:#5da7e8;
+
+    --centerGray:#d9d9de;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);}
+  body{
+    font-family:"맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    line-height:1.45;
+  }
+
+  .wrap{
+    max-width:1200px;
+    margin:0 auto;
+    padding:18px;
+  }
+
+  .title{
+    text-align:center;
+    margin-bottom:16px;
+  }
+  .title h1{
+    margin:0;
+    font-size:clamp(1.8rem,4vw,3rem);
+    letter-spacing:-0.02em;
+  }
+  .title p{
+    margin:8px auto 0;
+    font-size:clamp(1rem,2.2vw,1.35rem);
+    color:var(--sub);
+  }
+
+  .top-grid{
+    display:grid;
+    grid-template-columns:1.2fr 0.8fr;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width:920px){
+    .top-grid{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--panel);
+    border:2px solid var(--line);
+    border-radius:24px;
+    box-shadow:var(--shadow);
+    padding:18px;
+  }
+
+  .meter-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .meter-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .meter-head h2,.side h2{
+    margin:0;
+    font-size:clamp(1.35rem,2.6vw,2rem);
+  }
+  .hint{
+    font-size:clamp(0.95rem,1.8vw,1.1rem);
+    color:var(--sub);
+  }
+
+  .meter-box{
+    position:relative;
+    width:100%;
+    aspect-ratio:1.1/1;
+    max-height:62vh;
+    border-radius:22px;
+    overflow:hidden;
+    border:2px solid var(--line);
+    background:#fff;
+    touch-action:none;
+    user-select:none;
+  }
+
+  svg{display:block;width:100%;height:100%;}
+  .axis-label{
+    font-size:18px;
+    font-weight:900;
+    fill:#4d4747;
+  }
+  .small-label{
+    font-size:14px;
+    font-weight:800;
+    fill:#5f5858;
+  }
+  .dot-shadow{
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.18));
+  }
+
+  .controls{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+  @media (max-width:700px){
+    .controls{grid-template-columns:1fr;}
+  }
+
+  .control{
+    background:#fffafc;
+    border:2px solid var(--line);
+    border-radius:18px;
+    padding:14px;
+  }
+  .control label{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    font-weight:900;
+    font-size:clamp(1.08rem,2vw,1.3rem);
+    margin-bottom:10px;
+  }
+  .value-badge{
+    min-width:72px;
+    text-align:center;
+    background:#fff;
+    border:2px solid var(--line);
+    border-radius:999px;
+    padding:4px 10px;
+    color:var(--accent);
+  }
+  input[type="range"]{
+    width:100%;
+    accent-color:var(--accent);
+    height:34px;
+  }
+
+  .btns{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  button{
+    border:none;
+    border-radius:16px;
+    padding:14px 18px;
+    font-size:clamp(1rem,2vw,1.15rem);
+    font-weight:900;
+    cursor:pointer;
+  }
+  .reset{
+    background:#ffe8e8;
+    color:#8d4b4b;
+  }
+  .center{
+    background:#ece7ff;
+    color:#5a46a0;
+  }
+
+  .side{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  .face-card{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+    align-items:center;
+    border-radius:22px;
+    padding:16px;
+    border:2px solid var(--line);
+    background:#fff;
+  }
+  .face-wrap{
+    width:100%;
+    max-width:300px;
+    margin:0 auto;
+    aspect-ratio:1/1;
+  }
+  .face-title{
+    text-align:center;
+    font-size:clamp(1.3rem,2.5vw,1.8rem);
+    font-weight:900;
+  }
+  .face-text{
+    font-size:clamp(1.05rem,2vw,1.2rem);
+    color:#4e4747;
+    font-weight:800;
+    text-align:center;
+  }
+
+  .mini-status{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  @media (max-width:520px){
+    .mini-status{grid-template-columns:1fr;}
+  }
+  .pill{
+    padding:14px 16px;
+    border-radius:18px;
+    border:2px solid var(--line);
+    background:#fff;
+  }
+  .pill .label{
+    color:var(--sub);
+    font-size:clamp(0.95rem,1.8vw,1.05rem);
+    font-weight:800;
+  }
+  .pill .big{
+    margin-top:6px;
+    font-size:clamp(1.2rem,3vw,1.8rem);
+    font-weight:900;
+  }
+
+  details.toggle-card{
+    margin-top:18px;
+    background:var(--panel);
+    border:2px solid var(--line);
+    border-radius:24px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  details.toggle-card summary{
+    list-style:none;
+    cursor:pointer;
+    padding:18px;
+    font-size:clamp(1.15rem,2.4vw,1.5rem);
+    font-weight:900;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  details.toggle-card summary::-webkit-details-marker{display:none;}
+  .toggle-left{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .toggle-sub{
+    color:var(--sub);
+    font-size:clamp(0.95rem,1.8vw,1.05rem);
+    font-weight:700;
+  }
+  .arrow{
+    width:48px;
+    height:48px;
+    border-radius:999px;
+    display:grid;
+    place-items:center;
+    background:#f3edff;
+    color:#5a46a0;
+    font-size:1.4rem;
+    flex:0 0 auto;
+    transition:transform .2s ease;
+  }
+  details[open] .arrow{transform:rotate(180deg);}
+  .toggle-content{
+    padding:0 18px 18px 18px;
+    display:grid;
+    grid-template-columns:1fr 1.1fr;
+    gap:16px;
+  }
+  @media (max-width:900px){
+    .toggle-content{grid-template-columns:1fr;}
+  }
+
+  .emotion-box{
+    border-radius:22px;
+    padding:16px;
+    border:2px solid var(--line);
+    background:#fff;
+  }
+  .emotion-title{
+    font-size:clamp(1.1rem,2vw,1.3rem);
+    font-weight:900;
+    color:var(--sub);
+    margin-bottom:8px;
+  }
+  .emotion-main{
+    font-size:clamp(1.7rem,4vw,2.5rem);
+    font-weight:900;
+    margin-bottom:10px;
+  }
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .chip{
+    padding:10px 14px;
+    border-radius:999px;
+    border:2px solid rgba(0,0,0,0.08);
+    background:rgba(255,255,255,0.8);
+    font-size:clamp(1rem,2vw,1.12rem);
+    font-weight:900;
+  }
+
+  .concept{
+    border-radius:22px;
+    padding:16px;
+    border:2px dashed #d8c9ff;
+    background:#fcf9ff;
+  }
+  .concept h3{
+    margin:0 0 8px 0;
+    font-size:clamp(1.15rem,2.2vw,1.45rem);
+  }
+  .concept ul{
+    margin:0;
+    padding-left:1.2em;
+    font-size:clamp(1rem,2vw,1.12rem);
+  }
+
+  .footer-note{
+    text-align:center;
+    color:var(--sub);
+    margin-top:14px;
+    font-size:clamp(0.95rem,1.8vw,1.05rem);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">
+      <h1>무드미터로 나의 감정 찾기</h1>
+      <p>내 마음의 위치를 움직여 보고, 색과 표정이 어떻게 달라지는지 살펴보세요.</p>
+    </div>
+
+    <div class="top-grid">
+      <section class="card meter-wrap">
+        <div class="meter-head">
+          <h2>내 마음의 위치</h2>
+          <div class="hint">눌러서 옮기기 · 드래그하기 · 슬라이더로 조절하기</div>
+        </div>
+
+        <div class="meter-box" id="meterBox" aria-label="무드미터">
+          <svg id="meterSvg" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <radialGradient id="gradTL" cx="50%" cy="50%" r="75%">
+                <stop offset="0%" stop-color="var(--centerGray)"></stop>
+                <stop offset="100%" stop-color="var(--red)"></stop>
+              </radialGradient>
+              <radialGradient id="gradTR" cx="50%" cy="50%" r="75%">
+                <stop offset="0%" stop-color="var(--centerGray)"></stop>
+                <stop offset="100%" stop-color="var(--yellow)"></stop>
+              </radialGradient>
+              <radialGradient id="gradBL" cx="50%" cy="50%" r="75%">
+                <stop offset="0%" stop-color="var(--centerGray)"></stop>
+                <stop offset="100%" stop-color="var(--blue)"></stop>
+              </radialGradient>
+              <radialGradient id="gradBR" cx="50%" cy="50%" r="75%">
+                <stop offset="0%" stop-color="var(--centerGray)"></stop>
+                <stop offset="100%" stop-color="var(--green)"></stop>
+              </radialGradient>
+            </defs>
+
+            <rect x="0" y="0" width="50" height="50" fill="url(#gradTL)"></rect>
+            <rect x="50" y="0" width="50" height="50" fill="url(#gradTR)"></rect>
+            <rect x="0" y="50" width="50" height="50" fill="url(#gradBL)"></rect>
+            <rect x="50" y="50" width="50" height="50" fill="url(#gradBR)"></rect>
+
+            <line x1="50" y1="0" x2="50" y2="100" stroke="#ffffff" stroke-width="1.2"></line>
+            <line x1="0" y1="50" x2="100" y2="50" stroke="#ffffff" stroke-width="1.2"></line>
+
+            <text x="50" y="98" text-anchor="middle" class="axis-label">기분이 나쁨 ← → 기분이 좋음</text>
+            <text x="4" y="50" transform="rotate(-90 4 50)" text-anchor="middle" class="axis-label">힘이 적음 ↓ ↑ 힘이 많음</text>
+
+            <text x="4" y="12" class="small-label">힘 많음 100점</text>
+            <text x="4" y="95" class="small-label">힘 적음 0점</text>
+            <text x="78" y="95" class="small-label">기분 좋음 100점</text>
+            <text x="2" y="95" class="small-label">기분 나쁨 0점</text>
+
+            <g id="marker" class="dot-shadow">
+              <circle id="markerOuter" cx="50" cy="50" r="4" fill="#ffffff" stroke="#333" stroke-width="0.6"></circle>
+              <circle id="markerInner" cx="50" cy="50" r="2.3" fill="#333"></circle>
+            </g>
+          </svg>
+        </div>
+
+        <div class="controls">
+          <div class="control">
+            <label for="pleasant">
+              <span>기분이 좋고 나쁨</span>
+              <span class="value-badge" id="pleasantValue">50점</span>
+            </label>
+            <input type="range" id="pleasant" min="0" max="100" value="50" />
+          </div>
+
+          <div class="control">
+            <label for="energy">
+              <span>힘이 있는 정도</span>
+              <span class="value-badge" id="energyValue">50점</span>
+            </label>
+            <input type="range" id="energy" min="0" max="100" value="50" />
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="reset" id="resetBtn">다시 시작</button>
+          <button class="center" id="centerBtn">가운데로 놓기</button>
+        </div>
+      </section>
+
+      <section class="side">
+        <div class="face-card card">
+          <div class="face-title">표정이 실시간으로 바뀌어요</div>
+          <div class="face-wrap">
+            <svg id="faceSvg" viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true">
+              <circle id="faceBg" cx="100" cy="100" r="88" fill="#d9d9de" stroke="#d3caca" stroke-width="3"></circle>
+
+              <path id="leftBrow" d="M55 60 Q70 57 85 60" fill="none" stroke="#2e2a2a" stroke-width="5" stroke-linecap="round"></path>
+              <path id="rightBrow" d="M115 60 Q130 57 145 60" fill="none" stroke="#2e2a2a" stroke-width="5" stroke-linecap="round"></path>
+
+              <ellipse id="leftEye" cx="70" cy="84" rx="9" ry="12" fill="#2e2a2a"></ellipse>
+              <ellipse id="rightEye" cx="130" cy="84" rx="9" ry="12" fill="#2e2a2a"></ellipse>
+
+              <path id="leftEyeHappy" d="M58 84 Q70 70 82 84" fill="none" stroke="#2e2a2a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0"></path>
+              <path id="rightEyeHappy" d="M118 84 Q130 70 142 84" fill="none" stroke="#2e2a2a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0"></path>
+
+              <path id="leftEyeClosed" d="M58 84 Q70 88 82 84" fill="none" stroke="#2e2a2a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0"></path>
+              <path id="rightEyeClosed" d="M118 84 Q130 88 142 84" fill="none" stroke="#2e2a2a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0"></path>
+
+              <path id="leftEyeAngry" d="M58 74 L82 90" fill="none" stroke="#2e2a2a" stroke-width="6" stroke-linecap="round" opacity="0"></path>
+              <path id="rightEyeAngry" d="M118 90 L142 74" fill="none" stroke="#2e2a2a" stroke-width="6" stroke-linecap="round" opacity="0"></path>
+
+              <path id="mouth" d="M65 130 Q100 130 135 130" fill="none" stroke="#2e2a2a" stroke-width="6" stroke-linecap="round"></path>
+
+              <g id="tears" opacity="0">
+                <path id="leftTear" d="M68 98 Q63 110 68 122 Q73 110 68 98Z" fill="#7ec8ff" stroke="#56aeea" stroke-width="1.5"></path>
+                <path id="rightTear" d="M128 98 Q123 110 128 122 Q133 110 128 98Z" fill="#7ec8ff" stroke="#56aeea" stroke-width="1.5"></path>
+              </g>
+            </svg>
+          </div>
+
+          <div class="mini-status">
+            <div class="pill">
+              <div class="label">무드미터 위치</div>
+              <div class="big" id="positionText">가운데</div>
+            </div>
+            <div class="pill">
+              <div class="label">지금 느낌</div>
+              <div class="big" id="mainEmotionMini">보통이에요</div>
+            </div>
+          </div>
+
+          <div class="face-text" id="faceText">가운데에서는 색이 가장 연하고 표정도 중간에 가까워요.</div>
+        </div>
+      </section>
+    </div>
+
+    <details class="toggle-card">
+      <summary>
+        <div class="toggle-left">
+          <span>지금 내 마음과 감정 나타내는 말 보기</span>
+          <span class="toggle-sub">원할 때 펼쳐서 자세히 볼 수 있어요.</
